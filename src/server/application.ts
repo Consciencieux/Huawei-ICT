@@ -11,11 +11,11 @@ import { matchesMeasurement, metricLabels } from "../finance/indicators";
 import { rankReview, type ReviewWork } from "../finance/revision";
 import { AppError, digest, financeSchemaSql, Storage } from "./storage";
 import { Nexent } from "./nexent";
-import { disclosurePdfParserId, parseDisclosurePdf } from "./pdf";
+import { disclosurePdfParserId, parseDisclosurePdf, pdfPageCount } from "./pdf";
 import { registerReviewedFigure } from "./reference-evidence";
 
 export const root = resolve(import.meta.dir, "../..");
-export const stateDir = resolve(root, Bun.env.STATE_DIR || ".state");
+const stateDir = resolve(root, Bun.env.STATE_DIR || ".state");
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
 const embeddingBinding = "ict-embedding";
@@ -29,18 +29,6 @@ type PdfRegistration = {
   publishedAt: string;
   url: string;
 };
-
-async function sourcePageCount(path: string) {
-  const tool = Bun.which("pdfinfo");
-  if (!tool) throw new AppError(503, "PDF_TOOLS_REQUIRED", "请安装 Poppler 后启动证据工作台。");
-  const process = Bun.spawn([tool, path], { stdout: "pipe", stderr: "ignore" });
-  const output = await new Response(process.stdout).text();
-  const pages = Number(output.split("\n").find(line => line.startsWith("Pages:"))?.split(":")[1]?.trim());
-  if (await process.exited !== 0 || !Number.isSafeInteger(pages) || pages < 1) {
-    throw new AppError(422, "PDF_PAGE_COUNT", "无法确认原件的物理页数。");
-  }
-  return pages;
-}
 
 const application = createApplicationModule({
   id: "ict.finance",
@@ -89,14 +77,13 @@ const application = createApplicationModule({
       parse: {
         parserId: "reviewed-page-locators",
         evidence: corpus.evidence.filter(evidence => evidence.documentId === document.id),
-        pageCount: await sourcePageCount(path),
+        pageCount: await pdfPageCount(path),
       },
     });
   }
   knowledge.importCorpus({ cases: [], observations: corpus.observations, proposals: corpus.proposals });
   await registerReviewedFigure(knowledge);
 
-  const caseInfo = (caseId: string) => knowledge.caseInfo(caseId);
   const nexentStatus = () => ({ configured: nexent.configured, agentName: nexent.agentName, requiresReviewer: Boolean(Bun.env.REVIEWER_SECRET) });
 
   function compute(query: CaseQuery, snapshot = knowledge.snapshot(query)) {
@@ -291,7 +278,7 @@ const application = createApplicationModule({
   }
 
   async function importPdf(bytes: Uint8Array, input: PdfRegistration) {
-    const existing = input.caseId ? caseInfo(input.caseId) : knowledge.listCases().find(
+    const existing = input.caseId ? knowledge.caseInfo(input.caseId) : knowledge.listCases().find(
       item => item.ticker === input.ticker && item.period === input.period,
     );
     if (existing && (existing.ticker !== input.ticker || existing.period !== input.period || existing.company !== input.company)) {
@@ -327,7 +314,7 @@ const application = createApplicationModule({
   }
 
   return {
-    ...ctx.api, knowledge, storage, nexent, caseInfo, listCases: () => knowledge.listCases(), today,
+    knowledge, storage, nexent, today,
     nexentStatus, compute, save, replayResult, impact, difference, workbench, getEvidence, pagePreview, importPdf,
   };
 });

@@ -89,7 +89,7 @@ export const api = {
   result: (id: string, replay = false, signal?: AbortSignal) =>
     apiRequest<SavedResultItem>(`/results/${encodeURIComponent(id)}${replay ? "/replay" : ""}`, { signal }),
   saveResult: (body: { caseId: string; asOf: string; expectedBasis: string; supersedesResultId?: string }, signal?: AbortSignal) =>
-    apiRequest<{ id?: string; resultId?: string; result?: { id?: string } }>("/results", { body, signal }),
+    apiRequest<SavedResultItem>("/results", { body, signal }),
   sessionStatus: (signal?: AbortSignal) =>
     apiRequest<{ authenticated: boolean; reviewerId: string | null }>("/session", { signal }),
   login: (secret: string) =>

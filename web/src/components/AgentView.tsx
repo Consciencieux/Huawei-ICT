@@ -3,7 +3,7 @@ import { CheckCircle, MagnifyingGlass, PaperPlaneRight, Sparkle, StopCircle, Wre
 import { api, errorMessage } from "../lib/api";
 import { displayPeriod, formatEvidenceChipLabel } from "../lib/format";
 import { MarkdownContent } from "../lib/markdown";
-import type { AgentEvent, AgentTaskResponse, HealthResponse, SearchHit, WorkbenchResponse } from "../types/api";
+import type { AgentTaskResponse, HealthResponse, SearchHit, WorkbenchResponse } from "../types/api";
 import { EvidenceChip } from "./EvidenceChip";
 import { StatusBadge } from "./StatusBadge";
 
@@ -177,9 +177,9 @@ export function AgentView({
     }
   }
 
-  const readSources = (agentRun?.events ?? [])
-    .filter((ev): ev is AgentEvent => typeof ev === "object" && ev !== null && ev.type === "mcp_call" && ev.tool === "evidence_get" && Boolean(ev.source?.id))
-    .map((ev) => ev.source!);
+  const readSources = (agentRun?.events ?? []).flatMap(({ type, tool, source }) =>
+    type === "mcp_call" && tool === "evidence_get" && source ? [source] : [],
+  );
 
   const mcpTools = health?.mcp?.tools ?? [
     "evidence_search",
@@ -351,9 +351,7 @@ export function AgentView({
               <ul className="mt-3 space-y-1.5 font-mono text-[12px] text-[var(--text-secondary)]">
                 {agentRun.events.map((ev, idx) => (
                   <li key={idx} className="rounded-lg bg-[var(--bg-surface)] px-3 py-1.5 border border-[var(--border-subtle)]">
-                    {typeof ev === "string"
-                      ? ev
-                      : [ev.type ?? ev.event, ev.tool ?? ev.name, ev.status, ev.ref].filter(Boolean).join(" / ")}
+                    {ev.tool ? `${ev.type} / ${ev.tool}` : ev.type}
                   </li>
                 ))}
               </ul>

@@ -230,6 +230,17 @@ async function popplerOutput(binary: string, args: string[]) {
   return output;
 }
 
+export async function pdfPageCount(path: string) {
+  const pdfinfo = Bun.which("pdfinfo");
+  if (!pdfinfo) throw new PdfParseError(503, "PDF_PARSER_UNAVAILABLE", "工作台尚未安装 Poppler PDF 解析工具。");
+  const info = await popplerOutput(pdfinfo, [path]);
+  const count = Number(/^Pages:[ \t]+(\d+)[ \t]*\r?$/m.exec(info)?.[1]);
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new PdfParseError(422, "PDF_PAGE_LIMIT", "无法确认原件的物理页数。");
+  }
+  return count;
+}
+
 function positionError(): never {
   throw new PdfParseError(422, "PDF_PROFIT_POSITION_UNCONFIRMED", "无法将唯一的金额格与合并利润总额行和本年列对齐。");
 }
@@ -358,17 +369,15 @@ export async function parseDisclosurePdf(bytes: Uint8Array, metadata: PdfMetadat
     throw new PdfParseError(422, "PDF_REPORT_SCOPE", "请登记合并口径和四位报告年度。");
   }
   const pdftotext = Bun.which("pdftotext");
-  const pdfinfo = Bun.which("pdfinfo");
-  if (!pdftotext || !pdfinfo) throw new PdfParseError(503, "PDF_PARSER_UNAVAILABLE", "工作台尚未安装 Poppler PDF 解析工具。");
+  if (!pdftotext) throw new PdfParseError(503, "PDF_PARSER_UNAVAILABLE", "工作台尚未安装 Poppler PDF 解析工具。");
 
   const temporary = await mkdtemp(join(tmpdir(), "mingzheng-pdf-"));
   try {
     const path = join(temporary, "disclosure.pdf");
     await Bun.write(path, bytes);
-    const info = await popplerOutput(pdfinfo, [path]);
-    const pageCount = Number(/^Pages:\s+(\d+)$/m.exec(info)?.[1]);
-    if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 1200) {
-      throw new PdfParseError(422, "PDF_PAGE_LIMIT", "原件页数未知或超过可解析范围。");
+    const pageCount = await pdfPageCount(path);
+    if (pageCount > 1200) {
+      throw new PdfParseError(422, "PDF_PAGE_LIMIT", "原件超过可解析页数。");
     }
     const pages = (await popplerOutput(pdftotext, ["-layout", "-enc", "UTF-8", path, "-"])).split("\f").slice(0, pageCount);
     if (pages.length !== pageCount) throw new PdfParseError(422, "PDF_PAGE_MISMATCH", "PDF 文本层未保留完整的物理页序。");

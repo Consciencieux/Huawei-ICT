@@ -42,13 +42,13 @@ export const financeSchemaSql = `
   CREATE TABLE ict_reviewer_session (secret_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL) STRICT;
 `;
 
-export type FinanceBasis = FinanceReview & {
+type FinanceBasis = FinanceReview & {
   basis: string;
   snapshotId: string;
   at: NonNullable<CaseQuery["at"]>;
 };
 
-export type SavedFinanceReview = FinanceReview & Partial<Pick<FinanceBasis, "at" | "snapshotId">> & {
+type SavedFinanceReview = FinanceReview & Partial<Pick<FinanceBasis, "at" | "snapshotId">> & {
   basis: string;
   id: string;
   resultRef: ArtifactRef;
@@ -139,7 +139,7 @@ export class Storage {
       sql.run("DELETE FROM ict_reviewer_session WHERE expires_at <= ?", Date.now());
       sql.run("INSERT INTO ict_reviewer_session VALUES (?, ?)", digest(secret), expiresAt);
     });
-    return { secret, expiresAt };
+    return secret;
   }
 
   isSession(secret: string) {

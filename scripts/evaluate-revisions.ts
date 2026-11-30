@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { decimalText, parseMoney } from "../src/finance/decimal";
 import { matchesMeasurement } from "../src/finance/indicators";
-import { rankReview, selectEdits, selectionConfig, type EditKind, type EditOption, type ReviewStrategy } from "../src/finance/revision";
+import { rankReview, selectEdits, selectionConfig, type EditOption, type ReviewStrategy } from "../src/finance/revision";
 import type { Measurement } from "../src/contracts";
 import { z } from "zod";
 

@@ -3,6 +3,7 @@
 .state
 node_modules
 submission
+data/evaluation.json
 .layers/*
 !.layers/packages
 .layers/packages/*

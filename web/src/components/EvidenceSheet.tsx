@@ -71,7 +71,7 @@ export function EvidenceSheet({
   }, [open, evidenceId, scope?.caseId, scope?.asOf, scope?.at]);
 
   const title = detail?.evidence.section || detail?.document.title || "原文证据核验";
-  const extUrl = safeExternalUrl(detail?.sourceUrl || detail?.document.url);
+  const extUrl = safeExternalUrl(detail?.sourceUrl);
   const previewUrl = safeExternalUrl(detail?.previewUrl);
   const region = detail?.evidence.region;
   const hasRegion =

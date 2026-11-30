@@ -1,6 +1,6 @@
-export type EditKind = "fact" | "link" | "mapping" | "schema";
+type EditKind = "fact" | "link" | "mapping" | "schema";
 
-export interface RevisionIssue {
+interface RevisionIssue {
   id: string;
   necessary: boolean;
 }

@@ -14,30 +14,20 @@ const NODE_TYPE_LABELS: Record<string, string> = {
   company: "发行主体",
   document: "披露文件",
   evidence: "原文证据",
-  fact: "核验事实",
   observation: "披露观测",
-  metric: "采用分项",
   term: "映射术语",
   concept: "会计概念",
   standard: "会计准则",
-  proposal: "映射提案",
-  result: "已存底稿",
-  case: "审查案例",
 };
 
 const COLUMN_ORDER = [
   "company",
-  "case",
   "document",
   "evidence",
-  "fact",
   "observation",
-  "proposal",
   "term",
-  "metric",
   "concept",
   "standard",
-  "result",
 ];
 
 function computeConnectedSubgraph(selectedId: string, edges: GraphEdge[]): { nodes: Set<string>; edges: Set<string> } {

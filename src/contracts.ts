@@ -4,7 +4,7 @@ import type {
 } from "@nous/knowledge";
 import type { CommitPoint } from "@themelios/core";
 
-export type { CaseInfo, Decision, MappingProposal, ObservationStatus } from "@nous/knowledge";
+export type { CaseInfo, MappingProposal, ObservationStatus } from "@nous/knowledge";
 
 export type Metric = "P" | "S_nr" | "S_pl" | "C" | "A" | "R" | "E";
 export type Measurement =

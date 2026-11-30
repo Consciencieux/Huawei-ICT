@@ -233,13 +233,12 @@ export function App() {
     if (!ok) return { error: "等待审阅者验证" };
     setSavingDraft(true);
     try {
-      const saved = await api.saveResult({
+      const { id } = await api.saveResult({
         caseId: data.case.id,
         asOf: data.asOf,
         expectedBasis: data.result.basis,
       });
-      const id = saved.resultId ?? saved.id ?? saved.result?.id;
-      notify(id ? `底稿已保存（${id}）` : "底稿已保存。");
+      notify(`底稿已保存（${id}）`);
       await loadWorkbench(cases, data.case.id, data.asOf);
       return { id };
     } catch (err) {

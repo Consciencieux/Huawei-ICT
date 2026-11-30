@@ -118,7 +118,7 @@ const server = Bun.serve({
         if (origin && origin !== url.origin) throw new AppError(403, "ORIGIN_REJECTED", "请求来源与工作台不一致。");
       }
       if (method === "GET" && path === "/api/health") return json({ ok: true, nexent: app.nexentStatus(), mcp: { endpoint: "/mcp", tools: mcpTools } });
-      if (method === "GET" && path === "/api/cases") return json({ cases: app.listCases(), asOf: app.today(), nexent: app.nexentStatus() });
+      if (method === "GET" && path === "/api/cases") return json({ cases: app.knowledge.listCases(), asOf: app.today(), nexent: app.nexentStatus() });
       if (method === "GET" && path === "/api/workbench") return json(await app.workbench(query()));
       if (method === "GET" && path === "/api/graph") return json(addReferenceStandards(app.knowledge.graph(query())));
       if (method === "GET" && path === "/api/search") return json(await app.knowledge.search({
@@ -132,7 +132,7 @@ const server = Bun.serve({
       }
       if (method === "GET" && path === "/api/results") {
         const { caseId, asOf, at } = caseQuery.partial({ asOf: true }).parse(Object.fromEntries(url.searchParams));
-        app.caseInfo(caseId);
+        app.knowledge.caseInfo(caseId);
         return json({ results: await app.storage.results(caseId, { asOf, at }) });
       }
       if (method === "POST" && path === "/api/results") {
@@ -172,10 +172,10 @@ const server = Bun.serve({
       if (method === "POST" && path === "/api/session") {
         const { secret } = z.object({ secret: z.string().max(1024) }).parse(await body(request));
         if (reviewerSecret && !sameSecret(secret, reviewerSecret)) throw new AppError(401, "REVIEWER_REQUIRED", "审阅密钥不正确。");
-        const session = app.storage.openSession();
+        const sessionSecret = app.storage.openSession();
         const secure = url.protocol === "https:" ? "; Secure" : "";
         return json({ authenticated: true, reviewerId: reviewer }, { headers: {
-          "Set-Cookie": `${cookieName}=${session.secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${secure}`,
+          "Set-Cookie": `${cookieName}=${sessionSecret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${secure}`,
         } });
       }
       if (method === "DELETE" && path === "/api/session") {
@@ -212,7 +212,7 @@ const server = Bun.serve({
       if (method === "POST" && path === "/api/reviews") {
         requireReviewer(request);
         const { caseId, asOf = app.today(), at, ...input } = proposalInput.extend(caseQuery.partial({ asOf: true }).shape).parse(await body(request));
-        app.caseInfo(caseId);
+        app.knowledge.caseInfo(caseId);
         validateProposalReferences(app, input, { caseId, asOf, at });
         const proposal = app.knowledge.propose({ ...input, caseId });
         return json({ ...proposal, reviewAsOf: app.today() }, { status: 201 });
@@ -232,7 +232,7 @@ const server = Bun.serve({
       if (method === "POST" && path === "/api/agent/run") {
         requireReviewer(request);
         const input = caseQuery.extend({ taskId: z.uuid().optional(), newTaskId: z.uuid().optional(), query: z.string().trim().min(1).max(4000) }).parse(await body(request));
-        app.caseInfo(input.caseId);
+        app.knowledge.caseInfo(input.caseId);
         if (input.at !== undefined) app.knowledge.snapshot(input);
         server.timeout(request, 0);
         return json(await app.nexent.run(input));

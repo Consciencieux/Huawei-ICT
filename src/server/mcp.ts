@@ -1,4 +1,4 @@
-import { appError, jsonSchema, type Json } from "@themelios/core";
+import { appError, jsonSchema } from "@themelios/core";
 import { KnowledgeError } from "@nous/knowledge";
 import { defineOperation, standardPermission } from "@themelios/runtime/operations";
 import { createSecrets } from "@themelios/runtime/secrets";
@@ -29,10 +29,10 @@ const operation = defineOperation<Application>();
 export function createMcpHandler(app: Application) {
   function resolveReadScope(scope: z.infer<typeof nativeScope>): CaseQuery {
     if ("caseId" in scope) {
-      app.caseInfo(scope.caseId);
+      app.knowledge.caseInfo(scope.caseId);
       return scope;
     }
-    const matches = app.listCases().filter(item => item.company === scope.company && item.period === scope.period);
+    const matches = app.knowledge.listCases().filter(item => item.company === scope.company && item.period === scope.period);
     if (matches.length !== 1) throw new AppError(404, "CASE_NOT_FOUND", "请给出工作台中的确切公司简称和报告年度，或案例编号。");
     return { caseId: matches[0].id, asOf: scope.asOf };
   }
@@ -104,7 +104,7 @@ export function createMcpHandler(app: Application) {
       observation: candidateObservationInput,
       valueEvidenceId: id.optional(),
     }, ({ observation, valueEvidenceId }, task) => {
-      const scope = app.caseInfo(task.caseId);
+      const scope = app.knowledge.caseInfo(task.caseId);
       if (observation.period !== scope.period || observation.scope !== scope.scope || observation.effectiveAt > task.asOf) {
         throw new AppError(400, "OBSERVATION_SCOPE", "候选观测须符合当前报告期、合并范围和知识日期。");
       }

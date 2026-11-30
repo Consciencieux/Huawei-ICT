@@ -7,8 +7,7 @@ import { AppError } from "./storage";
 
 export const id = z.string().min(1).max(160);
 export const date = z.iso.date();
-export const at = commitPointSchema.optional();
-export const caseQuery = z.object({ caseId: id, asOf: date, at });
+export const caseQuery = z.object({ caseId: id, asOf: date, at: commitPointSchema.optional() });
 export const reviewScope = caseQuery.extend({ taskId: z.uuid().optional() });
 export const decisionInput = z.object({
   decision: z.enum(["accept", "reject", "request-evidence"]),

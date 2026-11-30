@@ -330,12 +330,8 @@ export interface ReviewRecordResponse {
 }
 
 export interface AgentEvent {
-  type?: string;
-  event?: string;
+  type: string;
   tool?: string;
-  name?: string;
-  status?: string;
-  ref?: string;
   source?: {
     id: string;
     title: string;
@@ -352,7 +348,7 @@ export interface AgentTaskResponse {
   turns: number;
   conversationId?: number;
   answer?: string;
-  events: (AgentEvent | string)[];
+  events: AgentEvent[];
   reviewId?: string;
   error?: string;
 }
