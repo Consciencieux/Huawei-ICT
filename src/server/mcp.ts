@@ -79,25 +79,34 @@ export function createMcpHandler(app: Application) {
   }
 
   const operations = [
-    scoped("evidence.search", "在案例、知识日期内检索披露证据。firstEvidenceId 可以定位到检索行已绑定的金额格，ranks 保留该格的实际检索排序。", {
+    scoped("evidence.search", "在案例、知识日期内检索披露证据。firstEvidenceId 可以定位到检索行已绑定的金额格。", {
       query: z.string().trim().min(1).max(250), limit: z.number().int().min(1).max(8).default(4),
-    }, async ({ query, limit }, scope) => {
+      referenceOnly: z.boolean().optional().describe("只返回检索模式和首条证据 ID，供随后的原页回读使用。"),
+    }, async ({ query, limit, referenceOnly }, scope) => {
       const result = await app.knowledge.search({ query, limit: Math.max(4, limit), caseId: scope.caseId, asOf: scope.asOf, at: scope.at });
       const first = result.hits[0];
       const value = first && !readAmountBinding(first.evidence) && result.hits.find(({ evidence }) =>
         evidence.documentId === first.evidence.documentId && evidence.page === first.evidence.page &&
         readAmountBinding(evidence)?.contextEvidenceIds.includes(first.evidence.id));
       const hits = value ? [value, ...result.hits.filter(hit => hit.evidence.id !== value.evidence.id)] : result.hits;
-      return { ...result, hits: hits.slice(0, limit), firstEvidenceId: hits[0]?.evidence.id ?? null,
+      const firstEvidenceId = hits[0]?.evidence.id ?? null;
+      if (referenceOnly) return { mode: result.mode, firstEvidenceId };
+      return { ...result, hits: hits.slice(0, limit), firstEvidenceId,
         ...(value && { matchedContextEvidenceId: first.evidence.id }) };
     }),
-    scoped("evidence.get", "按证据 ID 读取原文、来源版本、物理页和定位区域。", { evidenceId: id },
-      ({ evidenceId }, scope) => {
+    scoped("evidence.get", "按证据 ID 读取原文、来源版本、物理页和定位区域。", {
+      evidenceId: id,
+      citationOnly: z.boolean().optional().describe("只返回来源名称、原文、物理页和工作台链接，供问答引用。"),
+    }, ({ evidenceId, citationOnly }, scope) => {
         const record = app.getEvidence(evidenceId, scope);
         const url = new URL(Bun.env.WORKBENCH_PUBLIC_URL || `http://127.0.0.1:${Bun.env.PORT || 4173}/`);
         url.search = new URLSearchParams({ case: scope.caseId, asOf: scope.asOf, evidence: evidenceId,
           ...(scope.at === undefined ? {} : { at: scope.at }) }).toString();
         url.hash = "overview";
+        if (citationOnly) return {
+          title: record.document.title, quote: record.evidence.quote,
+          page: record.evidence.page, workbenchUrl: url.href,
+        };
         return { ...record, workbenchUrl: url.href };
       }),
     scoped("fact.submit", "登记带明确计量口径和原文的候选观测，供人工审阅。", {
