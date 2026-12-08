@@ -14,7 +14,7 @@
 
 ## 启动工作台
 
-本地运行需要 Git、Bun 1.4.4、Rust 1.100.0 和 Poppler。Poppler 用于确认原件页数、提取金额和预览证据页。
+首次运行需安装 Git、Bun 1.4.4 和 Poppler，并将它们加入 `PATH`。Poppler 用于确认原件页数、提取金额和预览证据页。Windows 上用 Git Bash 执行以下准备命令。
 
 ```sh
 bun run layers:prepare
@@ -22,19 +22,15 @@ bun install --frozen-lockfile
 bun scripts/data-fetch.ts
 ```
 
-在第一个终端启动 Nexus。
+| 系统 | 启动工作台 |
+| --- | --- |
+| macOS | 双击 `start-web.command`，或在终端运行 `./start-web.command` |
+| Linux | 在终端运行 `./start-web.sh` |
+| Windows | 双击 `start-web.cmd`，或在 PowerShell 中运行 `.\start-web.cmd` |
 
-```sh
-bun run nexus:start
-```
+脚本从项目目录加载 `.env`，在终端显示访问地址。默认打开 [本地工作台](http://127.0.0.1:4173)，端口由 `PORT` 指定。按 `Ctrl+C` 停止服务。
 
-在第二个终端启动工作台。
-
-```sh
-bun run start
-```
-
-默认在 `127.0.0.1:4173` 打开工作台，端口由 `PORT` 指定。Nexus 默认在 `127.0.0.1:7341` 监听，通过 `NEXUS_URL` 配置连接。 [本地工作台](http://127.0.0.1:4173)
+需要关系检索时，安装 Rust 1.100.0，在另一终端运行 `bun run nexus:start`。Nexus 默认在 `127.0.0.1:7341` 监听，通过 `NEXUS_URL` 配置连接。
 
 混合检索通过 Themelios 调用 OpenAI 兼容嵌入接口。将 `.env.example` 复制为 `.env`，用 `THEMELIOS_EMBEDDING_BASE_URL`、`THEMELIOS_EMBEDDING_MODEL` 和 `THEMELIOS_EMBEDDING_DIMENSIONS` 配置地址、模型和实际输出维数。默认配置对应本机 Ollama 上的 `qwen3-embedding:0.6b` 和 1024 维向量。服务需鉴权时填写 `THEMELIOS_EMBEDDING_API_KEY`。嵌入服务或 Nexus 暂不可用时，工作台显示当前使用的词项检索和原因。 [.env.example](.env.example)
 
