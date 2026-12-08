@@ -23,6 +23,7 @@ const readContext = z.object({
   scope: nativeScope.optional().describe("从 Nexent 原生问答发起时，填写公开案例 ID，或确切公司简称与四位年度，以及 ISO 知识截止日。与 runContextId 二选一。"),
 });
 const sourceReceipt = z.object({ evidence: z.object({ id, page: z.number().int().positive() }), document: z.object({ title: z.string() }) });
+const citationReceipt = z.object({ id, page: z.number().int().positive(), title: z.string() });
 const output = z.object({ traceId: z.string().optional(), data: jsonSchema });
 const operation = defineOperation<Application>();
 
@@ -57,8 +58,15 @@ export function createMcpHandler(app: Application) {
           const payload = output.parse(JSON.parse(encoded));
           const latest = task && app.storage.task(task.id);
           if (latest?.turnId === task?.turnId && latest?.state === "running") {
-            const read = name === "evidence.get" ? sourceReceipt.parse(payload.data) : undefined;
-            const source = read && { id: read.evidence.id, page: read.evidence.page, title: read.document.title };
+            let source: z.infer<typeof citationReceipt> | undefined;
+            if (name === "evidence.get") {
+              if ("citationOnly" in raw && raw.citationOnly === true) {
+                source = citationReceipt.parse(payload.data);
+              } else {
+                const read = sourceReceipt.parse(payload.data);
+                source = { id: read.evidence.id, page: read.evidence.page, title: read.document.title };
+              }
+            }
             app.storage.writeTask({ ...latest, events: [...latest.events, { type: "mcp_call", tool: name.replace(".", "_"), ...(source ? { source } : {}) }].slice(-100) });
           }
           return payload;
@@ -104,7 +112,7 @@ export function createMcpHandler(app: Application) {
           ...(scope.at === undefined ? {} : { at: scope.at }) }).toString();
         url.hash = "overview";
         if (citationOnly) return {
-          title: record.document.title, quote: record.evidence.quote,
+          id: record.evidence.id, title: record.document.title, quote: record.evidence.quote,
           page: record.evidence.page, workbenchUrl: url.href,
         };
         return { ...record, workbenchUrl: url.href };
